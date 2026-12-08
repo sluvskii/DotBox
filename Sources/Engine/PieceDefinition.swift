@@ -57,6 +57,9 @@ public struct PieceDefinition: Sendable, Hashable {
 
     public var cellCount: Int { baseCells.count }
 
+    /// Short catalog name of the piece, e.g. `"L5"`.
+    public var displayName: String { id.displayName }
+
     static func parseHex(_ hex: String) -> (Double, Double, Double) {
         var h = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
         if h.hasPrefix("#") { h.removeFirst() }

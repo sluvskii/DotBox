@@ -229,8 +229,7 @@ final class PuzzleSceneController {
 
     private func configureLights() {
         // Key: warm, high, slightly to the left, casts the main soft shadow.
-        var key = DirectionalLightComponent(color: theme.keyLightColor, intensity: theme.keyLightIntensity)
-        key.isRealWorldProxy = false
+        let key = DirectionalLightComponent(color: theme.keyLightColor, intensity: theme.keyLightIntensity)
         keyLight.components.set(key)
         keyLight.components.set(DirectionalLightComponent.Shadow(
             maximumDistance: 1.4,
