@@ -2,6 +2,7 @@ import Combine
 import Foundation
 import RealityKit
 import simd
+import SwiftUI
 import UIKit
 
 /// Owns the RealityKit scene: procedural board, piece entities, studio light
