@@ -33,12 +33,44 @@ struct MeshData: Sendable {
         indices.append(contentsOf: other.indices.map { $0 + offset })
     }
 
+    /// Rewinds every triangle so its geometric normal agrees with the shading
+    /// normals of its vertices. RealityKit culls back faces by counter-clockwise
+    /// winding, and a single inverted primitive renders as a dark, hollow blob —
+    /// this makes that class of bug impossible.
+    mutating func fixWinding() {
+        var flipped = 0
+        var triangle = 0
+        while triangle + 2 < indices.count {
+            let i0 = Int(indices[triangle])
+            let i1 = Int(indices[triangle + 1])
+            let i2 = Int(indices[triangle + 2])
+            let a = positions[i0]
+            let b = positions[i1]
+            let c = positions[i2]
+            let geometric = simd_cross(b - a, c - a)
+            let shading = normals[i0] + normals[i1] + normals[i2]
+            if simd_dot(geometric, shading) < 0 {
+                indices[triangle + 1] = UInt32(i2)
+                indices[triangle + 2] = UInt32(i1)
+                flipped += 1
+            }
+            triangle += 3
+        }
+        if flipped > 0 {
+            #if DEBUG
+            print("MeshData: rewound \(flipped) of \(triangleCount) triangles")
+            #endif
+        }
+    }
+
     @MainActor
     func makeResource(name: String) throws -> MeshResource {
+        var oriented = self
+        oriented.fixWinding()
         var descriptor = MeshDescriptor(name: name)
-        descriptor.positions = MeshBuffers.Positions(positions)
-        descriptor.normals = MeshBuffers.Normals(normals)
-        descriptor.primitives = .triangles(indices)
+        descriptor.positions = MeshBuffers.Positions(oriented.positions)
+        descriptor.normals = MeshBuffers.Normals(oriented.normals)
+        descriptor.primitives = .triangles(oriented.indices)
         return try MeshResource.generate(from: [descriptor])
     }
 }

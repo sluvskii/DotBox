@@ -35,8 +35,8 @@ enum PieceMeshBuilder {
                 let b = grid[lat][lon + 1]
                 let c = grid[lat + 1][lon]
                 let d = grid[lat + 1][lon + 1]
-                mesh.addTriangle(a, c, b)
-                mesh.addTriangle(b, c, d)
+                mesh.addTriangle(a, b, c)
+                mesh.addTriangle(b, d, c)
             }
         }
         return mesh
@@ -58,8 +58,8 @@ enum PieceMeshBuilder {
             right.append(mesh.addVertex(SIMD3<Float>(halfLength, normal.y * radius, normal.z * radius), normal: normal))
         }
         for index in 0..<segments {
-            mesh.addTriangle(left[index], right[index], left[index + 1])
-            mesh.addTriangle(left[index + 1], right[index], right[index + 1])
+            mesh.addTriangle(left[index], left[index + 1], right[index])
+            mesh.addTriangle(left[index + 1], right[index + 1], right[index])
         }
         return mesh
     }

@@ -12,7 +12,7 @@ enum BoardGeometry {
     /// Radius of a concave well on the top surface.
     static let wellRadius: Float = 0.44 * cellSize
     /// Depth of a well measured from the top surface.
-    static let wellDepth: Float = 0.24 * cellSize
+    static let wellDepth: Float = 0.26 * cellSize
     /// Radius of a piece ball.
     static let ballRadius: Float = 0.45 * cellSize
     /// Radius of the bridges that fuse neighbouring balls together.
@@ -24,7 +24,7 @@ enum BoardGeometry {
     static let caseHeight: Float = 0.70 * cellSize
 
     /// Ball centre height when the piece rests in its wells.
-    static let seatHeight: Float = -0.15 * cellSize
+    static let seatHeight: Float = 0.16 * cellSize
     /// Ball centre height while a piece floats in the player's hand.
     static let floatHeight: Float = 0.92 * cellSize
     /// Extra vertical offset so the finger never covers the piece.

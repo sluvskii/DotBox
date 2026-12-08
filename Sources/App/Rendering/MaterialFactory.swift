@@ -18,6 +18,28 @@ enum MaterialFactory {
         return material
     }
 
+    /// Pieces that belong to the level itself: same colour, but a matte,
+    /// slightly darker finish so they read as part of the box and the player
+    /// can tell at a glance which pieces are movable.
+    static func lockedAcrylic(color: UIColor) -> PhysicallyBasedMaterial {
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        _ = color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        let grey = (red + green + blue) / 3
+        let tint = UIColor(
+            red: (red * 0.62 + grey * 0.38) * 0.78,
+            green: (green * 0.62 + grey * 0.38) * 0.78,
+            blue: (blue * 0.62 + grey * 0.38) * 0.78,
+            alpha: 1
+        )
+        var material = PhysicallyBasedMaterial()
+        material.baseColor = PhysicallyBasedMaterial.BaseColor(tint: tint)
+        material.roughness = PhysicallyBasedMaterial.Roughness(floatLiteral: 0.52)
+        material.metallic = PhysicallyBasedMaterial.Metallic(floatLiteral: 0.0)
+        material.clearcoat = PhysicallyBasedMaterial.Clearcoat(floatLiteral: 0.18)
+        material.clearcoatRoughness = PhysicallyBasedMaterial.ClearcoatRoughness(floatLiteral: 0.45)
+        return material
+    }
+
     /// Matte case of the board.
     static func caseMaterial(theme: GameTheme) -> PhysicallyBasedMaterial {
         var material = PhysicallyBasedMaterial()

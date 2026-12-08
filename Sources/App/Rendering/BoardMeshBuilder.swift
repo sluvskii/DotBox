@@ -8,8 +8,8 @@ enum BoardMeshBuilder {
 
     // Tessellation: the play area gets well over the required 16×16 segments
     // per cell (121 × 221 samples ≈ 21 segments per cell in both directions).
-    static let samplesU = 121
-    static let samplesV = 221
+    static let samplesU = 181
+    static let samplesV = 331
 
     static let cornerRadius: Float = 1.15 * BoardGeometry.cellSize
     /// Width of the rolled-over outer edge, measured inwards from the silhouette.
@@ -45,12 +45,12 @@ enum BoardMeshBuilder {
             let dz = z - centre.z
             let distance = sqrt(dx * dx + dz * dz)
             let radius = BoardGeometry.wellRadius
-            if distance < radius * 1.08 {
+            if distance < radius * 1.14 {
                 let normalized = MeshMath.clamp(distance / radius)
                 let hemisphere = sqrt(max(0, 1 - normalized * normalized))
                 // Fades the hemisphere out across the rim so the lip is a
                 // smooth fillet instead of a sharp crease.
-                let bevel = MeshMath.smoothstep(radius * 1.06, radius * 0.90, distance)
+                let bevel = MeshMath.smoothstep(radius * 1.12, radius * 0.84, distance)
                 y -= BoardGeometry.wellDepth * hemisphere * bevel
             }
         }

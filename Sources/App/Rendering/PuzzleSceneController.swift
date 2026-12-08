@@ -16,7 +16,6 @@ final class PuzzleSceneController {
     private let boardEntity = ModelEntity()
     private let piecesRoot = Entity()
     private let ghostRoot = Entity()
-    private let markersRoot = Entity()
     private let sparksRoot = Entity()
     private let cameraEntity = Entity()
     private let keyLight = Entity()
@@ -25,7 +24,6 @@ final class PuzzleSceneController {
 
     private var pieceEntities: [PieceID: PieceVisual] = [:]
     private var ghostDiscs: [ModelEntity] = []
-    private var markers: [ModelEntity] = []
     private var sparks: [Spark] = []
     private var updateSubscription: EventSubscription?
 
@@ -33,7 +31,6 @@ final class PuzzleSceneController {
 
     private var sphereMesh: MeshResource?
     private var bridgeMesh: MeshResource?
-    private var markerMesh: MeshResource?
     private var discMesh: MeshResource?
     private var sparkMesh: MeshResource?
 
@@ -60,6 +57,23 @@ final class PuzzleSceneController {
         var balls: [ModelEntity] = []
         var bridges: [ModelEntity] = []
         var isFloating = false
+        var freeMaterial: PhysicallyBasedMaterial?
+        var lockedMaterial: PhysicallyBasedMaterial?
+        private var isShowingLocked: Bool?
+
+        func showLocked(_ locked: Bool) {
+            guard isShowingLocked != locked else { return }
+            guard let material = locked ? lockedMaterial : freeMaterial else { return }
+            isShowingLocked = locked
+            for entity in balls + bridges {
+                if var model = entity.model {
+                    model.materials = [material]
+                    entity.model = model
+                }
+            }
+        }
+
+        func invalidateMaterials() { isShowingLocked = nil }
     }
 
     private struct ActiveVisual {
@@ -114,7 +128,6 @@ final class PuzzleSceneController {
     init() {
         root.addChild(piecesRoot)
         root.addChild(ghostRoot)
-        root.addChild(markersRoot)
         root.addChild(sparksRoot)
         root.addChild(cameraEntity)
         root.addChild(keyLight)
@@ -136,12 +149,6 @@ final class PuzzleSceneController {
         let bridgeData = await Task.detached(priority: .userInitiated) {
             PieceMeshBuilder.bridge(radius: BoardGeometry.bridgeRadius, length: BoardGeometry.cellSize)
         }.value
-        let markerData = await Task.detached(priority: .userInitiated) {
-            PieceMeshBuilder.torus(
-                meanRadius: BoardGeometry.cellSize * 0.50,
-                tubeRadius: BoardGeometry.cellSize * 0.022
-            )
-        }.value
         let discData = await Task.detached(priority: .userInitiated) {
             PieceMeshBuilder.disc(radius: BoardGeometry.cellSize * 0.40)
         }.value
@@ -151,7 +158,6 @@ final class PuzzleSceneController {
 
         sphereMesh = try? sphereData.makeResource(name: "ball")
         bridgeMesh = try? bridgeData.makeResource(name: "bridge")
-        markerMesh = try? markerData.makeResource(name: "marker")
         discMesh = try? discData.makeResource(name: "ghost")
         sparkMesh = try? sparkData.makeResource(name: "spark")
 
@@ -184,7 +190,10 @@ final class PuzzleSceneController {
         guard let sphereMesh, let bridgeMesh else { return }
         for definition in PieceCatalog.all {
             let visual = PieceVisual()
-            let material = MaterialFactory.acrylic(color: MaterialFactory.pieceColor(for: definition.id))
+            let colour = MaterialFactory.pieceColor(for: definition.id)
+            let material = MaterialFactory.acrylic(color: colour)
+            visual.freeMaterial = material
+            visual.lockedMaterial = MaterialFactory.lockedAcrylic(color: colour)
             let layout = PieceMeshBuilder.layout(for: definition.id)
 
             for offset in layout.ballOffsets {
@@ -268,13 +277,7 @@ final class PuzzleSceneController {
             model.materials = [MaterialFactory.caseMaterial(theme: theme)]
             boardEntity.model = model
         }
-        let markerMaterial = MaterialFactory.lockedMarker(theme: theme)
-        for marker in markers {
-            if var model = marker.model {
-                model.materials = [markerMaterial]
-                marker.model = model
-            }
-        }
+        for visual in pieceEntities.values { visual.invalidateMaterials() }
         configureLights()
         applyEnvironment()
     }
@@ -337,7 +340,8 @@ final class PuzzleSceneController {
 
     // MARK: - Board synchronisation
 
-    /// Mirrors the engine state into the scene (placed pieces, locked rings).
+    /// Mirrors the engine state into the scene: where each placed piece sits
+    /// and whether it is part of the level (matte) or the player's (glossy).
     func sync(board: BoardState) {
         for definition in PieceCatalog.all {
             let id = definition.id
@@ -346,6 +350,7 @@ final class PuzzleSceneController {
 
             if let placement = board.placement(for: id) {
                 let position = BoardGeometry.pivotPosition(for: placement, height: BoardGeometry.seatHeight)
+                visual.showLocked(board.isLocked(id))
                 visual.root.isEnabled = true
                 visual.root.position = position
                 visual.root.orientation = BoardGeometry.orientation(rotation: placement.rotation, isFlipped: placement.isFlipped)
@@ -356,29 +361,13 @@ final class PuzzleSceneController {
                 visual.isFloating = false
             }
         }
-        rebuildMarkers(board: board)
-    }
-
-    private func rebuildMarkers(board: BoardState) {
-        for marker in markers { marker.removeFromParent() }
-        markers.removeAll()
-        guard let markerMesh else { return }
-        let material = MaterialFactory.lockedMarker(theme: theme)
-        for id in board.lockedPieceIDs.sorted(by: { $0.rawValue < $1.rawValue }) {
-            guard let placement = board.placement(for: id) else { continue }
-            for cell in placement.cells {
-                let ring = ModelEntity(mesh: markerMesh, materials: [material])
-                ring.position = BoardGeometry.position(of: cell, height: -BoardGeometry.wellDepth * 0.18)
-                markersRoot.addChild(ring)
-                markers.append(ring)
-            }
-        }
     }
 
     // MARK: - Active piece
 
     func beginActive(pieceID: PieceID, rotation: Int, isFlipped: Bool, at worldPosition: SIMD3<Float>, from startPosition: SIMD3<Float>? = nil) {
         guard let visual = pieceEntities[pieceID] else { return }
+        visual.showLocked(false)
         visual.root.isEnabled = true
         visual.isFloating = true
         visual.root.scale = .one
