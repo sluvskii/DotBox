@@ -7,6 +7,9 @@ on:
       - 'arena/**'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 concurrency:
   group: dotbox-ios-${{ github.ref }}
   cancel-in-progress: true
@@ -84,6 +87,35 @@ jobs:
           mkdir -p screenshots
           python3 Scripts/extract_screenshots.py TestResults.xcresult screenshots || true
           ls -la screenshots || true
+
+      - name: Publish screenshots to the branch
+        if: always()
+        run: |
+          set -uo pipefail
+          shopt -s nullglob
+          files=(screenshots/*.png screenshots/*.jpg screenshots/*.jpeg)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "No screenshots to publish."
+            exit 0
+          fi
+          mkdir -p ci-artifacts/screenshots
+          rm -f ci-artifacts/screenshots/*
+          for f in "${files[@]}"; do
+            base=$(basename "${f%.*}")
+            sips -Z 620 -s format jpeg -s formatOptions 68 "$f" --out "ci-artifacts/screenshots/${base}.jpg" >/dev/null || true
+          done
+          ls -la ci-artifacts/screenshots
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f ci-artifacts/screenshots
+          if git diff --cached --quiet; then
+            echo "Screenshots unchanged."
+            exit 0
+          fi
+          git commit -m "CI: simulator screenshots [skip ci]"
+          git fetch origin "${GITHUB_REF_NAME}"
+          git rebase "origin/${GITHUB_REF_NAME}" || git rebase --abort
+          git push origin "HEAD:${GITHUB_REF_NAME}"
 
       - name: Upload simulator screenshots
         if: always()

@@ -18,7 +18,7 @@ struct ContentView: View {
                 VStack(spacing: 0) {
                     TopHUDView()
                         .padding(.horizontal, 16)
-                        .padding(.top, proxy.safeAreaInsets.top + 6)
+                        .padding(.top, ScreenMetrics.hudTopInset + 8)
 
                     Spacer(minLength: 0)
 
@@ -38,7 +38,7 @@ struct ContentView: View {
 
                     PieceDockView(coordinateSpace: Self.boardSpace)
                         .padding(.horizontal, 12)
-                        .padding(.bottom, max(proxy.safeAreaInsets.bottom, 14))
+                        .padding(.bottom, ScreenMetrics.hudBottomInset + 6)
                 }
                 .animation(.spring(response: 0.38, dampingFraction: 0.78), value: model.activePieceID)
                 .animation(.easeInOut(duration: 0.25), value: model.statusMessage)
