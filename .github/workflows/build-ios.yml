@@ -131,3 +131,7 @@ jobs:
           path: DotBox-unsigned.ipa
           retention-days: 30
           if-no-files-found: error
+
+      - name: Report build diagnostics
+        if: always()
+        run: python3 Scripts/report_diagnostics.py xcodebuild-test.log xcodebuild-release.log
