@@ -28,6 +28,12 @@ INTERESTING = (
     re.compile(r"^\s+Reason:"),
     re.compile(r"Failing tests:"),
     re.compile(r"^\s+-\[\w+ \w+\]$"),
+    re.compile(r"does not have a process ID"),
+    re.compile(r"Terminated due to", re.IGNORECASE),
+    re.compile(r"\bcrash(ed|ing)?\b", re.IGNORECASE),
+    re.compile(r"Lost connection", re.IGNORECASE),
+    re.compile(r"jetsam", re.IGNORECASE),
+    re.compile(r"Message from debugger"),
 )
 
 NOISE = (

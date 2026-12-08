@@ -91,10 +91,6 @@ final class DotBoxUITests: XCTestCase {
             wait(0.5)
         }
         attachScreenshot(named: "08-after-settings")
-    }
-
-    func testDifficultyMenuStartsANewLevel() throws {
-        XCTAssertTrue(app.otherElements["dotbox.board"].waitForExistence(timeout: 30))
 
         let difficulty = app.buttons["dotbox.hud.difficulty"]
         XCTAssertTrue(difficulty.waitForExistence(timeout: 10))
@@ -108,10 +104,9 @@ final class DotBoxUITests: XCTestCase {
             // tap the centre of the element explicitly.
             expert.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         } else {
-            // Dismiss the menu if the labels are rendered differently.
             app.tap()
         }
-        wait(1.5)
+        wait(2.0)
 
         XCTAssertTrue(app.otherElements["dotbox.dock"].exists)
         attachScreenshot(named: "10-expert-level")

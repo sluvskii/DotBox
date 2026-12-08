@@ -8,8 +8,8 @@ enum BoardMeshBuilder {
 
     // Tessellation: the play area gets well over the required 16×16 segments
     // per cell (121 × 221 samples ≈ 21 segments per cell in both directions).
-    static let samplesU = 181
-    static let samplesV = 331
+    static let samplesU = 161
+    static let samplesV = 295
 
     static let cornerRadius: Float = 1.15 * BoardGeometry.cellSize
     /// Width of the rolled-over outer edge, measured inwards from the silhouette.

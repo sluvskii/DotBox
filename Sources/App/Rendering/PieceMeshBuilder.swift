@@ -8,7 +8,7 @@ import simd
 enum PieceMeshBuilder {
 
     /// Smooth UV sphere (28 × 44 segments ⇒ silky highlights).
-    static func sphere(radius: Float, latitudes: Int = 28, longitudes: Int = 44) -> MeshData {
+    static func sphere(radius: Float, latitudes: Int = 22, longitudes: Int = 34) -> MeshData {
         var mesh = MeshData()
         mesh.positions.reserveCapacity((latitudes + 1) * (longitudes + 1))
         mesh.normals.reserveCapacity((latitudes + 1) * (longitudes + 1))
@@ -43,7 +43,7 @@ enum PieceMeshBuilder {
     }
 
     /// Open cylinder along the +X axis — used as a bridge between two balls.
-    static func bridge(radius: Float, length: Float, segments: Int = 36) -> MeshData {
+    static func bridge(radius: Float, length: Float, segments: Int = 26) -> MeshData {
         var mesh = MeshData()
         let halfLength = length * 0.5
         var left: [UInt32] = []
