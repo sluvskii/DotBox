@@ -16,7 +16,10 @@ enum EnvironmentMapBuilder {
     static func environment(for theme: GameTheme) -> EnvironmentResource? {
         if let cached = cache[theme.kind] { return cached }
         guard let image = equirectangularImage(for: theme) else { return nil }
-        guard let resource = try? EnvironmentResource.generate(fromEquirectangular: image, withName: "DotBoxStudio-\(theme.kind.rawValue)") else {
+        guard let resource = try? EnvironmentResource(
+            equirectangular: image,
+            withName: "DotBoxStudio-\(theme.kind.rawValue)"
+        ) else {
             return nil
         }
         cache[theme.kind] = resource
