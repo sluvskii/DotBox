@@ -1,0 +1,20 @@
+# Xcode / XcodeGen generated artifacts
+*.xcodeproj/
+*.xcworkspace/
+!*.xcodeproj/project.pbxproj.keep
+Support/Info.plist
+build/
+DerivedData/
+Payload/
+*.ipa
+*.xcresult
+.swiftpm/
+*.xcuserstate
+xcuserdata/
+
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc

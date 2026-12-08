@@ -1,0 +1,133 @@
+name: Build DotBox (iOS)
+
+on:
+  push:
+    branches:
+      - main
+      - 'arena/**'
+  workflow_dispatch:
+
+concurrency:
+  group: dotbox-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Tests + unsigned IPA
+    runs-on: macos-15
+    timeout-minutes: 75
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode toolchain
+        run: |
+          set -euo pipefail
+          echo "Installed Xcode versions:"
+          ls -d /Applications/Xcode*.app 2>/dev/null || true
+          CANDIDATE=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -1 || true)
+          if [ -n "${CANDIDATE}" ]; then
+            echo "Using ${CANDIDATE}"
+            sudo xcode-select -s "${CANDIDATE}/Contents/Developer"
+          else
+            echo "Xcode 16.x not present, using the default toolchain"
+          fi
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Generate app icon (only if missing)
+        run: |
+          set -euo pipefail
+          ICON="Sources/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png"
+          if [ ! -f "${ICON}" ]; then
+            echo "Rendering procedural app icon…"
+            python3 Scripts/generate_app_icon.py "${ICON}"
+          else
+            echo "App icon already present."
+          fi
+          ls -la Sources/Resources/Assets.xcassets/AppIcon.appiconset
+
+      - name: Install XcodeGen
+        run: |
+          set -euo pipefail
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Generate Xcode project
+        run: xcodegen generate --spec project.yml
+
+      - name: Pick an iPhone simulator
+        id: simulator
+        run: python3 Scripts/select_simulator.py >> "$GITHUB_OUTPUT"
+
+      - name: Run unit tests and UI tests
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project DotBox.xcodeproj \
+            -scheme DotBox \
+            -configuration Debug \
+            -destination "id=${{ steps.simulator.outputs.udid }}" \
+            -resultBundlePath TestResults.xcresult \
+            -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            | tee xcodebuild-test.log
+
+      - name: Extract simulator screenshots
+        if: always()
+        run: |
+          mkdir -p screenshots
+          python3 Scripts/extract_screenshots.py TestResults.xcresult screenshots || true
+          ls -la screenshots || true
+
+      - name: Upload simulator screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: simulator-screenshots
+          path: screenshots
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Upload test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-logs
+          path: |
+            xcodebuild-test.log
+            xcodebuild-release.log
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Build unsigned Release IPA
+        run: |
+          set -euo pipefail
+          set -o pipefail
+          xcodebuild -project DotBox.xcodeproj \
+            -scheme DotBox \
+            -configuration Release \
+            -sdk iphoneos \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            -derivedDataPath build \
+            | tee xcodebuild-release.log
+          rm -rf Payload DotBox-unsigned.ipa
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/DotBox.app Payload/
+          zip -r DotBox-unsigned.ipa Payload >/dev/null
+          ls -lh DotBox-unsigned.ipa
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: DotBox-unsigned-ipa
+          path: DotBox-unsigned.ipa
+          retention-days: 30
+          if-no-files-found: error
