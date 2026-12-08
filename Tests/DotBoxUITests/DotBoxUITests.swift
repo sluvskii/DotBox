@@ -104,7 +104,9 @@ final class DotBoxUITests: XCTestCase {
 
         let expert = app.buttons["Гений"]
         if expert.waitForExistence(timeout: 5) {
-            expert.tap()
+            // SwiftUI menu items often report an invalid activation point, so
+            // tap the centre of the element explicitly.
+            expert.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         } else {
             // Dismiss the menu if the labels are rendered differently.
             app.tap()

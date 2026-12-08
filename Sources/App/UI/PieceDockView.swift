@@ -53,6 +53,7 @@ private struct DockCard: View {
 
     private var isHinted: Bool { model.hintPieceID == pieceID }
     private var isActive: Bool { model.activePieceID == pieceID }
+    private var isLightTheme: Bool { !model.theme.prefersDarkInterface }
 
     var body: some View {
         let definition = PieceCatalog.definition(for: pieceID)
@@ -63,17 +64,19 @@ private struct DockCard: View {
                 .frame(width: 58, height: 52)
             Text(definition.displayName)
                 .font(.system(size: 10, weight: .bold, design: .rounded))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.primary.opacity(0.65))
         }
         .frame(width: 74, height: 76)
         .background(
             RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(colour.opacity(isActive ? 0.28 : 0.13))
+                .fill(colour.opacity(isActive ? 0.34 : (isLightTheme ? 0.24 : 0.14)))
         )
         .overlay(
             RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .strokeBorder(
-                    isHinted ? Color.white.opacity(0.9) : colour.opacity(isActive ? 0.9 : 0.35),
+                    isHinted
+                        ? (isLightTheme ? Color.black.opacity(0.55) : Color.white.opacity(0.9))
+                        : colour.opacity(isActive ? 0.95 : 0.55),
                     lineWidth: isHinted ? 2 : 1
                 )
         )
