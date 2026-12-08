@@ -15,6 +15,7 @@ final class DotBoxUITests: XCTestCase {
     }
 
     override func tearDownWithError() throws {
+        if app?.state != .notRunning { app?.terminate() }
         app = nil
     }
 

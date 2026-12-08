@@ -118,8 +118,8 @@ final class GameViewModel: ObservableObject {
             refreshScene()
         }
 
-        sound.prepare()
-        haptics.prepare()
+        if sound.isEnabled { sound.prepare() }
+        if haptics.isEnabled { haptics.prepare() }
         startTimer()
         motion.start { [weak self] pitch, yaw in
             self?.scene.setParallax(pitch: pitch, yaw: yaw)

@@ -33,7 +33,6 @@ struct TopHUDView: View {
                 GlassIconButton(
                     systemName: "sparkles",
                     accessibilityID: "dotbox.hud.newGame",
-                    label: "Новый",
                     isProminent: true
                 ) {
                     model.newGame()
@@ -53,7 +52,6 @@ struct TopHUDView: View {
                 GlassIconButton(
                     systemName: "arrow.uturn.backward",
                     accessibilityID: "dotbox.hud.undo",
-                    label: "Отмена",
                     isDisabled: !model.canUndo
                 ) {
                     model.undo()
@@ -61,8 +59,7 @@ struct TopHUDView: View {
 
                 GlassIconButton(
                     systemName: "lightbulb.max",
-                    accessibilityID: "dotbox.hud.hint",
-                    label: "Подсказка"
+                    accessibilityID: "dotbox.hud.hint"
                 ) {
                     model.requestHint()
                 }

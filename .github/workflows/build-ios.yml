@@ -62,6 +62,33 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate --spec project.yml
 
+      - name: Build unsigned Release IPA
+        run: |
+          set -euo pipefail
+          set -o pipefail
+          xcodebuild -project DotBox.xcodeproj \
+            -scheme DotBox \
+            -configuration Release \
+            -sdk iphoneos \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            -derivedDataPath build \
+            | tee xcodebuild-release.log
+          rm -rf Payload DotBox-unsigned.ipa
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/DotBox.app Payload/
+          zip -r DotBox-unsigned.ipa Payload >/dev/null
+          ls -lh DotBox-unsigned.ipa
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: DotBox-unsigned-ipa
+          path: DotBox-unsigned.ipa
+          retention-days: 30
+          if-no-files-found: error
+
       - name: Pick an iPhone simulator
         id: simulator
         run: python3 Scripts/select_simulator.py >> "$GITHUB_OUTPUT"
@@ -136,33 +163,6 @@ jobs:
             xcodebuild-release.log
           retention-days: 7
           if-no-files-found: ignore
-
-      - name: Build unsigned Release IPA
-        run: |
-          set -euo pipefail
-          set -o pipefail
-          xcodebuild -project DotBox.xcodeproj \
-            -scheme DotBox \
-            -configuration Release \
-            -sdk iphoneos \
-            CODE_SIGN_IDENTITY="" \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO \
-            -derivedDataPath build \
-            | tee xcodebuild-release.log
-          rm -rf Payload DotBox-unsigned.ipa
-          mkdir -p Payload
-          cp -r build/Build/Products/Release-iphoneos/DotBox.app Payload/
-          zip -r DotBox-unsigned.ipa Payload >/dev/null
-          ls -lh DotBox-unsigned.ipa
-
-      - name: Upload unsigned IPA
-        uses: actions/upload-artifact@v4
-        with:
-          name: DotBox-unsigned-ipa
-          path: DotBox-unsigned.ipa
-          retention-days: 30
-          if-no-files-found: error
 
       - name: Report build diagnostics
         if: always()
