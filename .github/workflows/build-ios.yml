@@ -89,6 +89,38 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
+      - name: Publish the IPA to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_NUMBER: ${{ github.run_number }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          TAG="build-${RUN_NUMBER}"
+          SHORT_SHA="$(echo "${GITHUB_SHA}" | cut -c1-7)"
+          SIZE="$(du -h DotBox-unsigned.ipa | cut -f1 | tr -d ' ')"
+          RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}"
+          {
+            printf 'Неподписанная сборка DotBox для iOS 18+.\n\n'
+            printf '| | |\n|---|---|\n'
+            printf '| Ветка | `%s` |\n' "${GITHUB_REF_NAME}"
+            printf '| Коммит | `%s` |\n' "${SHORT_SHA}"
+            printf '| Размер | %s |\n' "${SIZE}"
+            printf '| Прогон CI | [#%s](%s) |\n\n' "${RUN_NUMBER}" "${RUN_URL}"
+            printf 'Файл без подписи: ставится сайдлоадом (Sideloadly, AltStore, `ios-deploy`) с собственным профилем.\n\n'
+            printf 'Скриншоты симулятора прикладываются отдельным архивом после прохождения UI-тестов.\n'
+          } > release-notes.md
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" DotBox-unsigned.ipa --clobber
+            gh release edit "${TAG}" --notes-file release-notes.md
+          else
+            gh release create "${TAG}" DotBox-unsigned.ipa \
+              --target "${GITHUB_SHA}" \
+              --title "DotBox build ${RUN_NUMBER} (${SHORT_SHA})" \
+              --notes-file release-notes.md
+          fi
+          gh release view "${TAG}" --json url --jq .url
+
       - name: Pick an iPhone simulator
         id: simulator
         run: python3 Scripts/select_simulator.py >> "$GITHUB_OUTPUT"
@@ -163,6 +195,23 @@ jobs:
             xcodebuild-release.log
           retention-days: 7
           if-no-files-found: ignore
+
+      - name: Attach screenshots to the release
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          set -uo pipefail
+          shopt -s nullglob
+          files=(screenshots/*.png screenshots/*.jpg)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "No screenshots to attach."
+            exit 0
+          fi
+          rm -f DotBox-screenshots.zip
+          zip -j DotBox-screenshots.zip "${files[@]}" >/dev/null
+          gh release upload "build-${RUN_NUMBER}" DotBox-screenshots.zip --clobber || true
 
       - name: Report build diagnostics
         if: always()
